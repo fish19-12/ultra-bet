@@ -1,5 +1,4 @@
 const crypto = require("crypto");
-const twilio = require("twilio");
 const PhoneOtp = require("../models/PhoneOtp");
 
 const OTP_LIFETIME_MS = 10 * 60 * 1000;
@@ -29,18 +28,14 @@ function toE164(phone) {
   return normalized;
 }
 
-function getTwilioConfig() {
-  const accountSid = process.env.TWILIO_ACCOUNT_SID;
-  const authToken = process.env.TWILIO_AUTH_TOKEN;
-  const messagingServiceSid = process.env.TWILIO_MESSAGING_SERVICE_SID;
-  const fromNumber = process.env.TWILIO_PHONE_NUMBER;
-
-  if (!accountSid || !authToken || (!messagingServiceSid && !fromNumber)) {
-    const error = new Error("Twilio SMS is not configured. Add the Twilio credentials and sender to the backend environment.");
-    error.code = "TWILIO_NOT_CONFIGURED";
+function getTelegramConfig() {
+  const botToken = process.env.TELEGRAM_BOT_TOKEN;
+  if (!botToken) {
+    const error = new Error("Telegram is not configured. Add TELEGRAM_BOT_TOKEN to the backend environment.");
+    error.code = "TELEGRAM_NOT_CONFIGURED";
     throw error;
   }
-  return { accountSid, authToken, messagingServiceSid, fromNumber };
+  return { botToken };
 }
 
 function hashCode(phone, purpose, code, authToken) {
@@ -50,9 +45,15 @@ function hashCode(phone, purpose, code, authToken) {
     .digest("hex");
 }
 
-async function sendOtp(phone, purpose) {
-  const config = getTwilioConfig();
+async function sendOtp(phone, purpose, telegramChatId) {
+  const config = getTelegramConfig();
   const destination = toE164(phone);
+  const chatId = String(telegramChatId || process.env.TELEGRAM_CHAT_ID || "").trim();
+  if (!chatId || !/^[-]?\d+$/.test(chatId)) {
+    const error = new Error("Telegram chat ID is missing or invalid.");
+    error.code = "TELEGRAM_CHAT_ID_NOT_CONFIGURED";
+    throw error;
+  }
   const now = new Date();
   const existing = await PhoneOtp.findOne({ phone, purpose });
 
@@ -67,7 +68,7 @@ async function sendOtp(phone, purpose) {
     { phone, purpose },
     {
       $set: {
-        codeHash: hashCode(phone, purpose, code, config.authToken),
+        codeHash: hashCode(phone, purpose, code, config.botToken),
         attempts: 0,
         expiresAt: new Date(now.getTime() + OTP_LIFETIME_MS),
         lastSentAt: now,
@@ -77,17 +78,23 @@ async function sendOtp(phone, purpose) {
   );
 
   try {
-    const client = twilio(config.accountSid, config.authToken);
-    const message = {
-      to: destination,
-      body: `Your One Ultra Bet verification code is ${code}. It expires in 10 minutes.`,
-    };
-    if (config.messagingServiceSid) {
-      message.messagingServiceSid = config.messagingServiceSid;
-    } else {
-      message.from = config.fromNumber;
+    const response = await fetch(
+      `https://api.telegram.org/bot${config.botToken}/sendMessage`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: `Your One Ultra Bet verification code is ${code}. It expires in 10 minutes.\nPhone: ${destination}`,
+        }),
+      },
+    );
+    const result = await response.json();
+    if (!response.ok || !result.ok) {
+      const error = new Error(result.description || "Unable to send the Telegram verification code.");
+      error.statusCode = response.status;
+      throw error;
     }
-    await client.messages.create(message);
   } catch (error) {
     await PhoneOtp.deleteOne({ _id: otp._id });
     throw error;
@@ -95,7 +102,7 @@ async function sendOtp(phone, purpose) {
 }
 
 async function verifyOtp(phone, purpose, submittedCode) {
-  const config = getTwilioConfig();
+  const authToken = process.env.TELEGRAM_BOT_TOKEN || "";
   const otp = await PhoneOtp.findOne({
     phone,
     purpose,
@@ -105,7 +112,7 @@ async function verifyOtp(phone, purpose, submittedCode) {
   if (!otp) return false;
 
   const expected = Buffer.from(otp.codeHash, "hex");
-  const actual = Buffer.from(hashCode(phone, purpose, String(submittedCode), config.authToken), "hex");
+  const actual = Buffer.from(hashCode(phone, purpose, String(submittedCode), authToken), "hex");
   const isMatch = expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 
   if (!isMatch) {

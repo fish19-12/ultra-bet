@@ -48,6 +48,7 @@ router.post("/signup", async (req, res) => {
     const firstName = String(req.body.firstName || "").trim();
     const lastName = String(req.body.lastName || "").trim();
     const phone = normalizePhone(req.body.phone);
+    const telegramChatId = String(req.body.telegramChatId || "").trim();
     const password = String(req.body.password || "");
     const confirmPassword = String(req.body.confirmPassword || "");
     const referralCode = String(req.body.referralCode || "").trim().toUpperCase();
@@ -57,6 +58,9 @@ router.post("/signup", async (req, res) => {
     }
     if (phone.length < 8 || phone.length > 16) {
       return res.status(400).json({ success: false, message: "Enter a valid phone number" });
+    }
+    if (!/^[-]?\d+$/.test(telegramChatId)) {
+      return res.status(400).json({ success: false, message: "Enter a valid Telegram chat ID" });
     }
     if (password.length < 6) {
       return res.status(400).json({ success: false, message: "Password must be at least 6 characters" });
@@ -89,6 +93,7 @@ router.post("/signup", async (req, res) => {
       firstName,
       lastName,
       phone,
+      telegramChatId,
       password,
       role: "player",
       phoneVerified: false,
@@ -98,14 +103,14 @@ router.post("/signup", async (req, res) => {
     });
 
     let otpSent = false;
-    let otpMessage = "Twilio is not configured yet. You can skip verification and continue.";
+    let otpMessage = "Telegram is not configured yet. You can skip verification and continue.";
     try {
-      await sendOtp(phone, "signup");
+      await sendOtp(phone, "signup", telegramChatId);
       otpSent = true;
-      otpMessage = `We sent a verification code to ${phone}.`;
-    } catch (smsError) {
-      console.error("SIGNUP_SMS_ERROR:", smsError.message);
-      if (smsError.code !== "TWILIO_NOT_CONFIGURED") {
+      otpMessage = `We sent a verification code to your Telegram chat.`;
+    } catch (telegramError) {
+      console.error("SIGNUP_TELEGRAM_ERROR:", telegramError.message);
+      if (telegramError.code !== "TELEGRAM_NOT_CONFIGURED" && telegramError.code !== "TELEGRAM_CHAT_ID_NOT_CONFIGURED") {
         otpMessage = "We couldn't send the verification code right now. You can skip verification and continue.";
       }
     }
@@ -209,7 +214,7 @@ router.post("/player/verify-phone", async (req, res) => {
     });
   } catch (error) {
     console.error("PHONE_VERIFICATION_ERROR:", error.message);
-    if (error.code === "TWILIO_NOT_CONFIGURED") {
+    if (error.code === "TELEGRAM_NOT_CONFIGURED" || error.code === "TELEGRAM_CHAT_ID_NOT_CONFIGURED") {
       return res.status(503).json({ success: false, message: error.message });
     }
     return res.status(500).json({ success: false, message: "Unable to verify phone number" });
@@ -226,16 +231,16 @@ router.post("/player/resend-verification", async (req, res) => {
     if (user.phoneVerified) {
       return res.status(400).json({ success: false, message: "This phone number is already verified" });
     }
-    await sendOtp(phone, "signup");
+    await sendOtp(phone, "signup", user.telegramChatId);
     return res.status(200).json({ success: true, message: "A new verification code was sent" });
   } catch (error) {
     if (error.status === 429) {
       return res.status(429).json({ success: false, message: error.message });
     }
-    if (error.code === "TWILIO_NOT_CONFIGURED") {
+    if (error.code === "TELEGRAM_NOT_CONFIGURED" || error.code === "TELEGRAM_CHAT_ID_NOT_CONFIGURED") {
       return res.status(503).json({ success: false, message: error.message });
     }
-    if (error.statusCode) console.error("RESEND_VERIFICATION_SMS_ERROR:", error.message);
+    if (error.statusCode) console.error("RESEND_VERIFICATION_TELEGRAM_ERROR:", error.message);
     return res.status(500).json({ success: false, message: "Unable to send a new verification code" });
   }
 });
@@ -248,7 +253,7 @@ router.post("/player/forgot-password", async (req, res) => {
     }
     const user = await User.findOne({ phone, role: "player" });
     if (user) {
-      await sendOtp(phone, "password-reset");
+      await sendOtp(phone, "password-reset", user.telegramChatId);
     }
     return res.status(200).json({
       success: true,
@@ -258,10 +263,10 @@ router.post("/player/forgot-password", async (req, res) => {
     if (error.status === 429) {
       return res.status(429).json({ success: false, message: error.message });
     }
-    if (error.code === "TWILIO_NOT_CONFIGURED") {
+    if (error.code === "TELEGRAM_NOT_CONFIGURED" || error.code === "TELEGRAM_CHAT_ID_NOT_CONFIGURED") {
       return res.status(503).json({ success: false, message: error.message });
     }
-    if (error.statusCode) console.error("PASSWORD_RESET_SMS_ERROR:", error.message);
+    if (error.statusCode) console.error("PASSWORD_RESET_TELEGRAM_ERROR:", error.message);
     return res.status(502).json({ success: false, message: "Unable to send a reset code. Check the number and try again." });
   }
 });
@@ -292,7 +297,7 @@ router.post("/player/reset-password", async (req, res) => {
     return res.status(200).json({ success: true, message: "Password reset successfully. You can now log in." });
   } catch (error) {
     console.error("PASSWORD_RESET_ERROR:", error.message);
-    if (error.code === "TWILIO_NOT_CONFIGURED") {
+    if (error.code === "TELEGRAM_NOT_CONFIGURED" || error.code === "TELEGRAM_CHAT_ID_NOT_CONFIGURED") {
       return res.status(503).json({ success: false, message: error.message });
     }
     return res.status(500).json({ success: false, message: "Unable to reset password" });

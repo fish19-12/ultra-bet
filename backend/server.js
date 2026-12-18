@@ -2,6 +2,7 @@ const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
 const http = require("http");
+const { startTelegramBot } = require("./services/telegramBot");
 
 const { Server } = require("socket.io");
 
@@ -154,5 +155,8 @@ server.listen(
 
   () => {
     console.log(`🚀 Server running on port ${PORT}`);
+    startTelegramBot().catch((error) => {
+      console.error("TELEGRAM_BOT_START_ERROR:", error.message);
+    });
   },
 );

@@ -7,6 +7,7 @@ const UserSchema = new mongoose.Schema({
   firstName: { type: String, trim: true },
   lastName: { type: String, trim: true },
   phone: { type: String, unique: true, sparse: true, trim: true },
+  telegramChatId: { type: String, trim: true, default: "" },
   password: { type: String, required: true },
   role: { type: String, enum: ["player", "admin"], default: "player" },
   referralCode: { type: String, unique: true, sparse: true, uppercase: true, trim: true },

@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { ArrowLeft, Check, Eye, EyeOff, Gift, LockKeyhole, Phone, UserRound } from "lucide-react";
+import { ArrowLeft, Check, Eye, EyeOff, Gift, LockKeyhole, Phone, Send, UserRound } from "lucide-react";
 import { apiRequest } from "../api";
 
 const initialSignup = {
   firstName: "",
   lastName: "",
   phone: "",
+  telegramChatId: "",
   password: "",
   confirmPassword: "",
   referralCode: new URLSearchParams(window.location.search).get("ref") || "",
@@ -65,7 +66,7 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
         return;
       }
       if (!/^\d{6}$/.test(otpCode)) {
-        setError("Enter the 6-digit code sent to your phone");
+        setError("Enter the 6-digit code sent to Telegram");
         return;
       }
       setLoading(true);
@@ -119,7 +120,7 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
 
     if (screen === "resetOtp") {
       if (!/^\d{6}$/.test(otpCode)) {
-        setError("Enter the 6-digit code sent to your phone");
+        setError("Enter the 6-digit code sent to Telegram");
         return;
       }
       if (resetPassword.length < 6) {
@@ -161,6 +162,10 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
     }
     if (values.phone.replace(/\D/g, "").length < 8) {
       setError("Enter a valid phone number");
+      return;
+    }
+    if (isSignup && !/^[-]?\d+$/.test(signup.telegramChatId.trim())) {
+      setError("Enter a valid Telegram chat ID");
       return;
     }
     if (values.password.length < 6) {
@@ -305,13 +310,13 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
           <button type="button" onClick={onClose} className="absolute right-5 top-5 hidden h-9 w-9 items-center justify-center rounded-full border border-white/10 text-white/50 hover:text-white sm:flex" aria-label="Close">×</button>
           <img src="/logo.png" alt="One Ultra Bet" className="mx-auto h-14 max-w-[180px] object-contain" />
           <div className="mx-auto mt-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f4bd38]/10 text-[#f4bd38]"><Phone size={25} /></div>
-          <h1 className="mt-5 text-center text-2xl font-black">{isSignupOtp ? "Verify your phone" : "Reset your password"}</h1>
+          <h1 className="mt-5 text-center text-2xl font-black">{isSignupOtp ? "Verify with Telegram" : "Reset your password"}</h1>
           <p className="mt-2 text-center text-sm leading-6 text-white/50">
             {isSignupOtp
               ? pendingSignup.otpSent
-                ? `We sent an OTP to ${pendingSignup.phone}. Enter it below to verify your number.`
+                ? `We sent an OTP to your Telegram chat for ${pendingSignup.phone}. Enter it below to verify your account.`
                 : `Your verification step is ready for ${pendingSignup.phone}.`
-              : `Enter the OTP sent to ${login.phone}, then choose a new password.`}
+              : `Enter the OTP sent to your Telegram chat, then choose a new password.`}
           </p>
           {notice && (pendingSignup?.otpSent || !isSignupOtp) ? <p className="mt-4 rounded-xl border border-emerald-300/15 bg-emerald-300/[0.07] px-4 py-3 text-center text-sm text-emerald-200">{notice}</p> : null}
           <form onSubmit={submit} className="mt-5 space-y-3">
@@ -380,7 +385,7 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
         <img src="/logo.png" alt="One Ultra Bet" className="mx-auto h-14 max-w-[180px] object-contain" />
         <h1 className="mt-5 text-center text-2xl font-black">{screen === "forgot" ? "Forgot password" : isSignup ? "Create an account" : "Welcome back"}</h1>
         <p className="mt-2 text-center text-sm text-white/45">
-          {screen === "forgot" ? "Enter your registered phone number to receive a reset code." : isSignup ? "Join One Ultra Bet in less than a minute" : "Log in to continue"}
+          {screen === "forgot" ? "Enter your registered phone number to receive a Telegram reset code." : isSignup ? "Join One Ultra Bet in less than a minute" : "Log in to continue"}
         </p>
 
         {notice ? <p className="mt-4 rounded-xl border border-emerald-300/15 bg-emerald-300/[0.07] px-4 py-3 text-center text-sm text-emerald-200">{notice}</p> : null}
@@ -402,6 +407,16 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
             <Phone size={18} />
             <input required value={values.phone} onChange={setValue("phone")} placeholder="Phone Number" inputMode="tel" autoComplete="tel" maxLength={20} />
           </label>
+
+          {isSignup ? (
+            <>
+              <label className="auth-field">
+                <Send size={18} />
+                <input required value={signup.telegramChatId} onChange={setValue("telegramChatId")} placeholder="Telegram Chat ID" inputMode="numeric" maxLength={30} />
+              </label>
+              <p className="px-1 text-xs text-white/40">Start your Telegram OTP bot first, then enter the chat ID returned by @userinfobot or Telegram.</p>
+            </>
+          ) : null}
 
           {screen !== "forgot" ? (
             <label className="auth-field">
