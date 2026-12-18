@@ -80,7 +80,7 @@ async function sendOtp(phone, purpose) {
     const client = twilio(config.accountSid, config.authToken);
     const message = {
       to: destination,
-      body: `Your Ultra Bet verification code is ${code}. It expires in 10 minutes.`,
+      body: `Your One Ultra Bet verification code is ${code}. It expires in 10 minutes.`,
     };
     if (config.messagingServiceSid) {
       message.messagingServiceSid = config.messagingServiceSid;

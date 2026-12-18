@@ -84,7 +84,7 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
           ...auth,
           phase: "registration",
           title: "Registration successful!",
-          description: "Your phone number is verified and your Ultra Bet account is ready.",
+          description: "Your phone number is verified and your One Ultra Bet account is ready.",
         });
       } catch (requestError) {
         setError(requestError.message);
@@ -221,7 +221,7 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
     return (
       <div className="fixed inset-0 z-[90] flex items-end justify-center bg-[#090a12]/80 backdrop-blur-md sm:items-center sm:p-5">
         <div className="w-full rounded-t-[28px] border border-white/[0.08] bg-[#171a2b] px-6 pb-8 pt-8 text-center shadow-[0_-20px_70px_rgba(0,0,0,.42)] sm:max-w-[430px] sm:rounded-[28px] sm:px-9 sm:py-10">
-          <img src="/logo.png" alt="Ultra Bet" className="mx-auto h-14 max-w-[180px] object-contain" />
+          <img src="/logo.png" alt="One Ultra Bet" className="mx-auto h-14 max-w-[180px] object-contain" />
           {showBonusOffer ? (
             <div className="mx-auto mt-7 flex h-[76px] w-[76px] items-center justify-center rounded-full bg-[#f4bd38]/10 text-[#f4bd38] ring-1 ring-[#f4bd38]/20">
               <Gift size={36} />
@@ -272,7 +272,7 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
               onClick={() => onSuccess(success.user)}
               className="mt-7 h-[52px] w-full rounded-xl bg-[#f4bd38] font-black text-[#17191f] shadow-[0_10px_24px_rgba(244,189,56,.16)]"
             >
-              Continue to Ultra Bet
+              Continue to One Ultra Bet
             </button>
           )}
         </div>
@@ -303,7 +303,7 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
       <div className="fixed inset-0 z-[90] flex items-end justify-center bg-[#090a12]/80 backdrop-blur-md sm:items-center sm:p-5">
         <div className="relative w-full rounded-t-[28px] border border-white/[0.08] bg-[#171a2b] px-5 pb-8 pt-7 shadow-[0_-20px_70px_rgba(0,0,0,.42)] sm:max-w-[470px] sm:rounded-[28px] sm:p-8">
           <button type="button" onClick={onClose} className="absolute right-5 top-5 hidden h-9 w-9 items-center justify-center rounded-full border border-white/10 text-white/50 hover:text-white sm:flex" aria-label="Close">×</button>
-          <img src="/logo.png" alt="Ultra Bet" className="mx-auto h-14 max-w-[180px] object-contain" />
+          <img src="/logo.png" alt="One Ultra Bet" className="mx-auto h-14 max-w-[180px] object-contain" />
           <div className="mx-auto mt-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f4bd38]/10 text-[#f4bd38]"><Phone size={25} /></div>
           <h1 className="mt-5 text-center text-2xl font-black">{isSignupOtp ? "Verify your phone" : "Reset your password"}</h1>
           <p className="mt-2 text-center text-sm leading-6 text-white/50">
@@ -350,7 +350,7 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
                   onClick={() => {
                     localStorage.setItem("ultraBetToken", pendingSignup.auth.token);
                     localStorage.setItem("ultraBetUser", JSON.stringify(pendingSignup.auth.user));
-                    setSuccess({ ...pendingSignup.auth, phase: "registration", title: "Registration successful!", description: "Your Ultra Bet account is ready. You can verify your phone later from your account." });
+                    setSuccess({ ...pendingSignup.auth, phase: "registration", title: "Registration successful!", description: "Your One Ultra Bet account is ready. You can verify your phone later from your account." });
                   }}
                   className="font-bold text-white/60 hover:text-white"
                 >
@@ -377,10 +377,10 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
           ×
         </button>
 
-        <img src="/logo.png" alt="Ultra Bet" className="mx-auto h-14 max-w-[180px] object-contain" />
+        <img src="/logo.png" alt="One Ultra Bet" className="mx-auto h-14 max-w-[180px] object-contain" />
         <h1 className="mt-5 text-center text-2xl font-black">{screen === "forgot" ? "Forgot password" : isSignup ? "Create an account" : "Welcome back"}</h1>
         <p className="mt-2 text-center text-sm text-white/45">
-          {screen === "forgot" ? "Enter your registered phone number to receive a reset code." : isSignup ? "Join Ultra Bet in less than a minute" : "Log in to continue"}
+          {screen === "forgot" ? "Enter your registered phone number to receive a reset code." : isSignup ? "Join One Ultra Bet in less than a minute" : "Log in to continue"}
         </p>
 
         {notice ? <p className="mt-4 rounded-xl border border-emerald-300/15 bg-emerald-300/[0.07] px-4 py-3 text-center text-sm text-emerald-200">{notice}</p> : null}

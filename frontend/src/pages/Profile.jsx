@@ -198,7 +198,7 @@ export default function Profile({ user, onClose, onUserChange, onLogout, onDepos
           </section>
         ) : view === "details" ? (
           <section className="mx-auto max-w-2xl">
-            <PageHeading eyebrow="Your account" title="Personal details" description="The information currently linked to your Ultra Bet account." />
+            <PageHeading eyebrow="Your account" title="Personal details" description="The information currently linked to your One Ultra Bet account." />
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <Info label="First name" value={user?.firstName} icon={<UserRound size={16} />} />
               <Info label="Last name" value={user?.lastName} icon={<UserRound size={16} />} />
@@ -229,7 +229,7 @@ export default function Profile({ user, onClose, onUserChange, onLogout, onDepos
           </section>
         ) : view === "terms" ? (
           <section className="mx-auto max-w-3xl">
-            <PageHeading eyebrow="Ultra Bet" title="Terms & conditions" description="Please review these platform notes before using your account." />
+            <PageHeading eyebrow="One Ultra Bet" title="Terms & conditions" description="Please review these platform notes before using your account." />
             <div className="mt-4 space-y-3">
               {[
                 ["Account security", "You are responsible for keeping your password and account access private. Contact support if you believe someone else accessed your account."],
@@ -237,7 +237,7 @@ export default function Profile({ user, onClose, onUserChange, onLogout, onDepos
                 ["Welcome bonus", "The 50 ETB welcome bonus is a separate play-only balance granted once after you accept it. It is not cash and cannot be withdrawn. Games and markets are currently demos, so real wagering is not active."],
                 ["Sports and game previews", "Sports fixtures and odds currently shown are demonstrations only. They are not live data, and no real bet can be placed or settled through these demo markets."],
                 ["Responsible use", "Only use betting-related services if you meet the legal age and local requirements where you live. Set limits and seek help if gambling stops being enjoyable."],
-                ["Updates", "These terms may be updated as Ultra Bet features and operating requirements change. Check this page for the latest version."],
+                ["Updates", "These terms may be updated as One Ultra Bet features and operating requirements change. Check this page for the latest version."],
               ].map(([title, description], index) => (
                 <article key={title} className="rounded-2xl border border-white/[0.07] bg-[#191c30] p-4 sm:p-5">
                   <h2 className="font-bold"><span className="mr-2 text-[#f4bd38]">0{index + 1}</span>{title}</h2>
@@ -248,7 +248,7 @@ export default function Profile({ user, onClose, onUserChange, onLogout, onDepos
           </section>
         ) : view === "support" ? (
           <section className="mx-auto max-w-2xl">
-            <PageHeading eyebrow="We're here to help" title="Customer support" description="Contact Ultra Bet support about account access, deposits, or your profile." />
+            <PageHeading eyebrow="We're here to help" title="Customer support" description="Contact One Ultra Bet support about account access, deposits, or your profile." />
             <div className="mt-4 rounded-2xl border border-white/[0.07] bg-[#191c30] p-5 sm:p-7">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#37aee2]/10 text-[#92d9f7]"><Headset size={23} /></div>
               <h2 className="mt-4 text-lg font-black">Telegram support</h2>
@@ -335,7 +335,7 @@ export default function Profile({ user, onClose, onUserChange, onLogout, onDepos
                 <PageButton icon={<WalletCards size={17} />} title="Withdraw funds" detail="Request a Telebirr or CBE payout" onClick={onWithdraw} />
                 <PageButton icon={<KeyRound size={17} />} title="Change password" detail="Update your sign-in password" onClick={() => { setPasswordError(""); setPasswordSuccess(""); setView("password"); }} />
                 <PageButton icon={<FileText size={17} />} title="Terms & conditions" detail="Platform terms and responsible use" onClick={() => setView("terms")} />
-                <PageButton icon={<Headset size={17} />} title="Customer support" detail="Contact Ultra Bet on Telegram" onClick={() => setView("support")} />
+                <PageButton icon={<Headset size={17} />} title="Customer support" detail="Contact One Ultra Bet on Telegram" onClick={() => setView("support")} />
               </div>
             </section>
 
@@ -367,7 +367,7 @@ export default function Profile({ user, onClose, onUserChange, onLogout, onDepos
             ) : null}
 
             <button type="button" onClick={onLogout} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-rose-300/15 bg-gradient-to-r from-rose-400/[0.1] to-rose-400/[0.04] text-sm font-bold text-rose-200 transition hover:border-rose-300/30 hover:bg-rose-400/[0.12]">
-              <LogOut size={18} /> Log out of Ultra Bet
+              <LogOut size={18} /> Log out of One Ultra Bet
             </button>
           </>
         )}

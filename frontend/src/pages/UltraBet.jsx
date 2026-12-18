@@ -163,7 +163,7 @@ function HeroCarousel({ onSports, onGames, onDeposit }) {
     : slide.destination === "deposit" ? onDeposit : onGames;
 
   return (
-    <section className="relative mb-4 h-[150px] overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#17182c] shadow-[0_14px_38px_rgba(0,0,0,.24)] sm:h-[174px]" aria-roledescription="carousel" aria-label="Featured Ultra Bet content">
+    <section className="relative mb-4 h-[150px] overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#17182c] shadow-[0_14px_38px_rgba(0,0,0,.24)] sm:h-[174px]" aria-roledescription="carousel" aria-label="Featured One Ultra Bet content">
       {heroSlides.map((item, index) => (
         <img
           key={item.eyebrow}
@@ -492,8 +492,8 @@ export default function UltraBet() {
     <div className="ultra-shell min-h-screen text-white">
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#111326]/95 backdrop-blur-xl">
         <div className="mx-auto flex h-[68px] max-w-[1180px] items-center justify-between px-4 md:h-[78px] md:px-6">
-          <button type="button" className="flex items-center" aria-label="Ultra Bet home">
-            <img src="/logo.png" alt="Ultra Bet" className="h-11 max-w-[170px] object-contain md:h-12" />
+          <button type="button" className="flex items-center" aria-label="One Ultra Bet home">
+            <img src="/logo.png" alt="One Ultra Bet" className="h-11 max-w-[170px] object-contain md:h-12" />
           </button>
           <nav className="hidden items-center gap-2 lg:flex" aria-label="Main navigation">
             {[["games", "Games"], ["sports", "Sports"], ["promos", "Promos"]].map(([id, label]) => (
@@ -537,7 +537,7 @@ export default function UltraBet() {
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f4bd38]/10 text-[#f4bd38]"><Gift size={26} /></div>
             <p className="mt-6 text-xs font-bold uppercase tracking-[.16em] text-[#f4bd38]">Promotions</p>
             <h1 className="mt-2 text-3xl font-black">Offers and rewards</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-white/50">There are no active offers at the moment. Check back later for updates from Ultra Bet.</p>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-white/50">There are no active offers at the moment. Check back later for updates from One Ultra Bet.</p>
             <button type="button" onClick={() => setBottomTab("games")} className="mt-6 rounded-xl bg-[#f4bd38] px-5 py-3 text-sm font-black text-[#17191f]">Explore games</button>
           </div>
         </section>

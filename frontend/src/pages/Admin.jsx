@@ -93,7 +93,7 @@ function AdminAuth({ onAuthenticated }) {
       <div className="pointer-events-none absolute -bottom-28 -right-20 h-96 w-96 rounded-full bg-orange-700/10 blur-3xl" />
       <section className="relative w-full max-w-[460px] rounded-[28px] border border-[#7c5b2b]/25 bg-[#17130f]/95 p-6 shadow-[0_30px_90px_rgba(0,0,0,.55)] sm:p-9">
         <div className="flex items-center justify-center">
-          <img src="/logo.png" alt="Ultra Bet" className="h-14 max-w-[190px] object-contain" />
+          <img src="/logo.png" alt="One Ultra Bet" className="h-14 max-w-[190px] object-contain" />
         </div>
         <div className="mx-auto mt-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c9973b]/20 bg-[#c9973b]/10 text-[#e2b55b]">
           <ShieldCheck size={23} />
@@ -373,9 +373,9 @@ function AdminDashboard({ admin, token, onLogout }) {
         <aside className="sticky top-0 hidden h-screen min-h-0 w-[250px] shrink-0 flex-col overflow-y-auto border-r border-[#806038]/15 bg-[#100d09] p-5 md:flex lg:w-[286px] lg:p-6">
           <div className="rounded-[22px] border border-[#8a683b]/20 bg-gradient-to-br from-[#292116] to-[#17120d] p-4">
             <div className="flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-2xl bg-white p-2 shadow-lg">
-              <img src="/logo.png" alt="Ultra Bet" className="h-full w-full object-contain" />
+              <img src="/logo.png" alt="One Ultra Bet" className="h-full w-full object-contain" />
             </div>
-            <p className="mt-4 text-base font-black">Ultra Bet</p>
+            <p className="mt-4 text-base font-black">One Ultra Bet</p>
             <p className="mt-0.5 text-sm text-white/45">Admin Panel</p>
           </div>
           <div className="mt-4 flex items-center gap-2 rounded-full border border-emerald-400/10 bg-white/[0.04] px-3 py-2.5 text-xs font-semibold text-white/65">
@@ -410,7 +410,7 @@ function AdminDashboard({ admin, token, onLogout }) {
             <div className="flex h-[78px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
               <div className="flex min-w-0 items-center gap-3">
                 <button type="button" onClick={() => setMobileNavOpen(true)} aria-label="Open admin sidebar" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#806038]/20 bg-[#1a1510] text-[#e2b55b] hover:text-white md:hidden"><Menu size={19} /></button>
-                <img src="/logo.png" alt="Ultra Bet" className="h-8 max-w-[110px] object-contain md:hidden" />
+                <img src="/logo.png" alt="One Ultra Bet" className="h-8 max-w-[110px] object-contain md:hidden" />
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a17a43]">Operations hub</p>
                   <h1 className="truncate text-base font-black sm:text-lg">{heading}</h1>
@@ -447,7 +447,7 @@ function AdminDashboard({ admin, token, onLogout }) {
               <div className="mb-5">
                 <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a17a43]">Operations hub</p>
                 <h2 className="mt-1 text-2xl font-black sm:text-3xl">{heading}</h2>
-                <p className="mt-1 text-sm text-white/45">Manage {heading.toLowerCase()} for Ultra Bet.</p>
+                <p className="mt-1 text-sm text-white/45">Manage {heading.toLowerCase()} for One Ultra Bet.</p>
               </div>
             )}
 
@@ -458,7 +458,7 @@ function AdminDashboard({ admin, token, onLogout }) {
                   <div className="flex h-12 items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg bg-white p-1"><img src="/logo.png" alt="" className="h-full w-full object-contain" /></div>
-                      <span className="text-sm font-black">Ultra Bet Admin</span>
+                      <span className="text-sm font-black">One Ultra Bet Admin</span>
                     </div>
                     <button type="button" onClick={() => setMobileNavOpen(false)} aria-label="Close admin sidebar" className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#806038]/20 text-white/55"><X size={18} /></button>
                   </div>

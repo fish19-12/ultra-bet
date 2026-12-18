@@ -17,8 +17,8 @@ import {
 import { apiRequest } from "../api";
 
 const paymentOptions = [
-  { id: "telebirr", name: "Telebirr", icon: Smartphone, recipient: "Ultra Bet", account: "0921296982" },
-  { id: "cbe", name: "CBE", icon: Landmark, recipient: "Ultra Bet", account: "1000343654477" },
+  { id: "telebirr", name: "Telebirr", icon: Smartphone, recipient: "One Ultra Bet", account: "0921296982" },
+  { id: "cbe", name: "CBE", icon: Landmark, recipient: "One Ultra Bet", account: "1000343654477" },
 ];
 
 const statusStyles = {
@@ -133,7 +133,7 @@ export default function Deposit({ user, onClose, onSupport, onWithdraw }) {
       <header className="sticky top-0 z-10 border-b border-white/[0.07] bg-[#111326]/95 backdrop-blur-xl">
         <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between px-4 sm:px-6">
           <button type="button" onClick={onClose} className="flex items-center gap-2 text-sm font-bold text-white/70 hover:text-white">
-            <ArrowLeft size={19} /> <span className="hidden sm:inline">Back to Ultra Bet</span>
+            <ArrowLeft size={19} /> <span className="hidden sm:inline">Back to One Ultra Bet</span>
           </button>
           <h1 className="font-black">Add funds</h1>
           <div className="flex items-center gap-3">
