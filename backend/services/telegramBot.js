@@ -1,7 +1,7 @@
 const BOT_NAME = "One Ultra Bet";
 const TelegramBinding = require("../models/TelegramBinding");
 const User = require("../models/User");
-const { sendOtp } = require("./phoneOtp");
+const { sendOtp, toE164 } = require("./phoneOtp");
 
 function telegramApi(botToken, method) {
   return `https://api.telegram.org/bot${botToken}/${method}`;
@@ -90,10 +90,10 @@ async function handleUpdate(botToken, update) {
         text: [
           "OTP Verification",
           "",
-          "1. Connect your Telegram account during signup.",
-          "2. A 6-digit code is sent securely to Telegram.",
-          "3. Enter the code within 10 minutes.",
-          "4. The code is removed after successful verification.",
+          "1. Request an OTP from the signup page.",
+          "2. Start this bot and share your own Telegram phone contact.",
+          "3. We send a 6-digit code when the contact matches your signup number.",
+          "4. Enter the code within 10 minutes.",
         ].join("\n"),
         reply_markup: getMenuKeyboard(),
       });
@@ -113,48 +113,131 @@ async function handleUpdate(botToken, update) {
   const chatId = message.chat.id;
   const text = String(message.text || "").trim();
 
+  if (message.contact) {
+    const contact = message.contact;
+    const binding = await TelegramBinding.findOne({
+      pendingChatId: String(chatId),
+      chatId: "",
+      expiresAt: { $gt: new Date() },
+    });
+
+    if (!binding) {
+      await callTelegram(botToken, "sendMessage", {
+        chat_id: chatId,
+        text: "There is no active signup request. Return to One Ultra Bet and request a new code.",
+        reply_markup: { remove_keyboard: true },
+      });
+      return;
+    }
+
+    if (!contact.user_id || String(contact.user_id) !== String(message.from.id)) {
+      await callTelegram(botToken, "sendMessage", {
+        chat_id: chatId,
+        text: "Please use the button to share your own Telegram phone number.",
+      });
+      return;
+    }
+
+    let matchesSignupPhone = false;
+    try {
+      matchesSignupPhone = toE164(contact.phone_number) === toE164(binding.phone);
+    } catch {
+      matchesSignupPhone = false;
+    }
+
+    if (!matchesSignupPhone) {
+      await callTelegram(botToken, "sendMessage", {
+        chat_id: chatId,
+        text: "This Telegram phone number does not match your signup number. Use the Telegram account for the number you entered, then share its contact.",
+      });
+      return;
+    }
+
+    const userUpdate = await User.updateOne(
+      { phone: binding.phone, role: "player", phoneVerified: false },
+      { $set: { telegramChatId: String(chatId) } },
+    );
+    if (userUpdate.matchedCount !== 1) {
+      binding.pendingChatId = "";
+      binding.errorMessage = "Signup request is no longer available. Please start signup again.";
+      await binding.save();
+      await callTelegram(botToken, "sendMessage", {
+        chat_id: chatId,
+        text: binding.errorMessage,
+        reply_markup: { remove_keyboard: true },
+      });
+      return;
+    }
+
+    binding.chatId = String(chatId);
+    binding.pendingChatId = "";
+    await binding.save();
+
+    try {
+      await sendOtp(binding.phone, binding.purpose, String(chatId));
+      binding.otpSent = true;
+      binding.errorMessage = "";
+      await binding.save();
+      const websiteUrl = String(process.env.TELEGRAM_WEBSITE_URL || "").trim();
+      await callTelegram(botToken, "sendMessage", {
+        chat_id: chatId,
+        text: "Your One Ultra Bet verification code has been sent here. Return to the website and enter it to finish signup.",
+        reply_markup: websiteUrl
+          ? {
+              inline_keyboard: [[{
+                text: "Return to One Ultra Bet",
+                url: websiteUrl,
+              }]],
+            }
+          : undefined,
+      });
+    } catch (error) {
+      binding.otpSent = false;
+      binding.errorMessage = "Unable to send the Telegram code. Please request it again from the website.";
+      await binding.save();
+      console.error("SIGNUP_TELEGRAM_ERROR:", error.message);
+      await callTelegram(botToken, "sendMessage", {
+        chat_id: chatId,
+        text: binding.errorMessage,
+      });
+    }
+
+    return;
+  }
+
   if (text === "/start" || text.startsWith("/start ")) {
     const startPayload = text.startsWith("/start ") ? text.slice(7).trim() : "";
     if (startPayload.startsWith("signup_")) {
       const token = startPayload.slice("signup_".length);
       const binding = await TelegramBinding.findOneAndUpdate(
         { token, expiresAt: { $gt: new Date() } },
-        { $set: { chatId: String(chatId) } },
+        { $set: { pendingChatId: String(chatId), errorMessage: "" } },
         { new: true },
       );
       if (binding) {
-        const userUpdate = await User.updateOne(
-          { phone: binding.phone, role: "player", phoneVerified: false },
-          { $set: { telegramChatId: String(chatId) } },
-        );
-
-        try {
-          if (userUpdate.matchedCount !== 1) {
-            throw new Error("Signup request is no longer available. Please start signup again.");
-          }
-          await sendOtp(binding.phone, binding.purpose, String(chatId));
-          binding.otpSent = true;
-          binding.errorMessage = "";
-          await binding.save();
-          const websiteUrl = String(process.env.TELEGRAM_WEBSITE_URL || "").trim();
-          await callTelegram(botToken, "sendMessage", {
-            chat_id: chatId,
-            text: "Your One Ultra Bet verification code has been sent here. Return to the website and enter it to finish signup.",
-            reply_markup: websiteUrl
-              ? { inline_keyboard: [[{ text: "Return to One Ultra Bet", url: websiteUrl }]] }
-              : undefined,
-          });
-        } catch (error) {
-          binding.otpSent = false;
-          binding.errorMessage = "Unable to send the Telegram code. Please request it again from the website.";
-          await binding.save();
-          console.error("SIGNUP_TELEGRAM_ERROR:", error.message);
-          await callTelegram(botToken, "sendMessage", {
-            chat_id: chatId,
-            text: binding.errorMessage,
-          });
-        }
+        await callTelegram(botToken, "sendMessage", {
+          chat_id: chatId,
+          text: [
+            `Welcome to ${BOT_NAME}.`,
+            "",
+            "To protect your account, share your own Telegram phone number. We’ll send the signup OTP only if it matches the number you entered on the website.",
+          ].join("\n"),
+          reply_markup: {
+            keyboard: [[{
+              text: "Share my Telegram phone",
+              request_contact: true,
+            }]],
+            resize_keyboard: true,
+            one_time_keyboard: true,
+          },
+        });
+      } else {
+        await callTelegram(botToken, "sendMessage", {
+          chat_id: chatId,
+          text: "This signup link has expired. Return to One Ultra Bet and request a new code.",
+        });
       }
+      return;
     }
     await sendMenu(botToken, chatId);
   } else if (text === "/help" || text.startsWith("/help ")) {

@@ -73,9 +73,11 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
               window.clearInterval(intervalId);
             } else if (status.connected) {
               setTelegramConnected(true);
-              setTelegramWaiting(false);
-              if (status.message) setTelegramError(status.message);
-              window.clearInterval(intervalId);
+              if (status.message) {
+                setTelegramWaiting(false);
+                setTelegramError(status.message);
+                window.clearInterval(intervalId);
+              }
             }
           } catch (requestError) {
             if (!active) return;
@@ -379,7 +381,7 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
       window.open(telegramBinding.botUrl, "_blank", "noopener,noreferrer");
       setTelegramWaiting(true);
       setError("");
-      setNotice("Telegram opened. Press Start in the bot; this page will update when the code is sent.");
+      setNotice("Telegram opened. Press Start, then tap “Share my Telegram phone.” This page will update when the code is sent.");
     };
 
     return (
@@ -393,7 +395,7 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
             {isSignupOtp
               ? telegramOtpSent
                 ? `We sent an OTP to your Telegram chat for ${pendingSignup.phone}. Enter it below to verify your account.`
-                : `Request a code for ${pendingSignup.phone}. Keep this page open while Telegram starts.`
+                : `Request a code for ${pendingSignup.phone}. Keep this page open while Telegram verifies your number.`
               : `Enter the OTP sent to your Telegram chat, then choose a new password.`}
           </p>
           {notice ? <p className="mt-4 rounded-xl border border-emerald-300/15 bg-emerald-300/[0.07] px-4 py-3 text-center text-sm text-emerald-200">{notice}</p> : null}
