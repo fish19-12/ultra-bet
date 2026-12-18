@@ -148,7 +148,7 @@ router.post("/signup", async (req, res) => {
     });
 
     let otpSent = false;
-    let otpMessage = "Telegram is not configured yet. You can skip verification and continue.";
+    let otpMessage = "We couldn't send your verification code. Check Telegram setup or try again.";
     try {
       await sendOtp(phone, "signup", telegramChatId);
       otpSent = true;
@@ -156,7 +156,7 @@ router.post("/signup", async (req, res) => {
     } catch (telegramError) {
       console.error("SIGNUP_TELEGRAM_ERROR:", telegramError.message);
       if (telegramError.code !== "TELEGRAM_NOT_CONFIGURED" && telegramError.code !== "TELEGRAM_CHAT_ID_NOT_CONFIGURED") {
-        otpMessage = "We couldn't send the verification code right now. You can skip verification and continue.";
+        otpMessage = "We couldn't send your verification code. Tap Resend OTP to try again.";
       }
     }
 

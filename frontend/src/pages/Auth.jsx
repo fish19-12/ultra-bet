@@ -198,7 +198,7 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
       return;
     }
     if (isSignup && !telegramConnected) {
-      setError("Connect your Telegram account first");
+      setError("Tap “Connect Telegram once,” press Start in Telegram, then return here. Your OTP will be sent after you finish signup.");
       return;
     }
     if (values.password.length < 6) {
@@ -331,7 +331,11 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
           method: "POST",
           body: JSON.stringify({ phone: pendingSignup.phone }),
         });
-        setPendingSignup((current) => ({ ...current, otpSent: true }));
+        setPendingSignup((current) => ({
+          ...current,
+          otpSent: true,
+          otpMessage: response.message,
+        }));
         setNotice(response.message);
       } catch (requestError) {
         setError(requestError.message);
@@ -384,20 +388,7 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
           </form>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
             {isSignupOtp ? (
-              <>
-                <button type="button" disabled={loading} onClick={resendSignupCode} className="font-bold text-[#f4bd38] disabled:opacity-50">Resend OTP</button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    localStorage.setItem("ultraBetToken", pendingSignup.auth.token);
-                    localStorage.setItem("ultraBetUser", JSON.stringify(pendingSignup.auth.user));
-                    setSuccess({ ...pendingSignup.auth, phase: "registration", title: "Registration successful!", description: "Your One Ultra Bet account is ready. You can verify your phone later from your account." });
-                  }}
-                  className="font-bold text-white/60 hover:text-white"
-                >
-                  Skip for now
-                </button>
-              </>
+              <button type="button" disabled={loading} onClick={resendSignupCode} className="font-bold text-[#f4bd38] disabled:opacity-50">Resend OTP</button>
             ) : (
               <button type="button" onClick={() => { setScreen("form"); setError(""); setNotice(""); }} className="font-bold text-[#f4bd38]">Back to login</button>
             )}
@@ -459,10 +450,12 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
                   className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl border border-[#2AABEE]/30 bg-[#2AABEE]/10 font-black text-[#79cbed] transition hover:bg-[#2AABEE]/15 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Send size={18} />
-                  Connect Telegram
+                  Connect Telegram once
                 </button>
               )}
-              <p className="px-1 text-xs text-white/40">Verification codes will be delivered securely to your connected Telegram account.</p>
+              <p className="px-1 text-xs text-white/40">
+                Open the bot and press Start once. Return here; when Telegram shows as connected, finish signup and your OTP will be sent in the bot.
+              </p>
             </>
           ) : null}
 
