@@ -1,4 +1,5 @@
 const BOT_NAME = "One Ultra Bet";
+const TelegramBinding = require("../models/TelegramBinding");
 
 function telegramApi(botToken, method) {
   return `https://api.telegram.org/bot${botToken}/${method}`;
@@ -55,10 +56,7 @@ async function sendMenu(botToken, chatId) {
     text: [
       `Welcome to ${BOT_NAME}`,
       "",
-      "Secure account access, verification codes, and support in one place.",
-      "",
-      `Your Telegram Chat ID: ${chatId}`,
-      "Copy this ID into the One Ultra Bet signup form.",
+      "Your secure account and OTP verification hub.",
       "Choose an option below:",
     ].join("\n"),
     reply_markup: getMenuKeyboard(),
@@ -90,8 +88,8 @@ async function handleUpdate(botToken, update) {
         text: [
           "OTP Verification",
           "",
-          "1. Enter your phone number and Telegram Chat ID during signup.",
-          "2. A 6-digit code is sent to this Telegram account.",
+          "1. Connect your Telegram account during signup.",
+          "2. A 6-digit code is sent securely to Telegram.",
           "3. Enter the code within 10 minutes.",
           "4. The code is removed after successful verification.",
         ].join("\n"),
@@ -114,6 +112,15 @@ async function handleUpdate(botToken, update) {
   const text = String(message.text || "").trim();
 
   if (text === "/start" || text.startsWith("/start ")) {
+    const startPayload = text.startsWith("/start ") ? text.slice(7).trim() : "";
+    if (startPayload.startsWith("signup_")) {
+      const token = startPayload.slice("signup_".length);
+      await TelegramBinding.findOneAndUpdate(
+        { token, expiresAt: { $gt: new Date() } },
+        { $set: { chatId: String(chatId) } },
+        { new: true },
+      );
+    }
     await sendMenu(botToken, chatId);
   } else if (text === "/help" || text.startsWith("/help ")) {
     await callTelegram(botToken, "sendMessage", {

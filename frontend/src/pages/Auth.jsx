@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Check, Eye, EyeOff, Gift, LockKeyhole, Phone, Send, UserRound } from "lucide-react";
 import { apiRequest } from "../api";
 
@@ -6,7 +6,6 @@ const initialSignup = {
   firstName: "",
   lastName: "",
   phone: "",
-  telegramChatId: "",
   password: "",
   confirmPassword: "",
   referralCode: new URLSearchParams(window.location.search).get("ref") || "",
@@ -28,6 +27,40 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
   const [resetPassword, setResetPassword] = useState("");
   const [resetConfirmPassword, setResetConfirmPassword] = useState("");
   const [notice, setNotice] = useState("");
+  const [telegramBinding, setTelegramBinding] = useState(null);
+  const [telegramConnected, setTelegramConnected] = useState(false);
+
+  useEffect(() => {
+    if (!isSignup) return;
+
+    let active = true;
+    let intervalId;
+
+    apiRequest("/api/auth/telegram/binding", { method: "POST", body: "{}" })
+      .then((binding) => {
+        if (!active) return;
+        setTelegramBinding(binding);
+        setTelegramConnected(false);
+        intervalId = window.setInterval(async () => {
+          try {
+            const status = await apiRequest(`/api/auth/telegram/binding/${binding.token}`);
+            if (!active) return;
+            if (status.connected) {
+              setTelegramConnected(true);
+              window.clearInterval(intervalId);
+            }
+          } catch {
+            // Keep polling while the connection is being established.
+          }
+        }, 2000);
+      })
+      .catch((requestError) => setError(requestError.message));
+
+    return () => {
+      active = false;
+      if (intervalId) window.clearInterval(intervalId);
+    };
+  }, [isSignup]);
 
   const updateSignup = (field) => (event) => {
     setSignup((current) => ({ ...current, [field]: event.target.value }));
@@ -164,8 +197,8 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
       setError("Enter a valid phone number");
       return;
     }
-    if (isSignup && !/^[-]?\d+$/.test(signup.telegramChatId.trim())) {
-      setError("Enter a valid Telegram chat ID");
+    if (isSignup && !telegramConnected) {
+      setError("Connect your Telegram account first");
       return;
     }
     if (values.password.length < 6) {
@@ -182,7 +215,10 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
       const payload = isSignup
         ? await apiRequest("/api/auth/signup", {
             method: "POST",
-            body: JSON.stringify(signup),
+            body: JSON.stringify({
+              ...signup,
+              telegramBindingToken: telegramBinding?.token || "",
+            }),
           })
         : await apiRequest("/api/auth/player/login", {
             method: "POST",
@@ -410,11 +446,23 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
 
           {isSignup ? (
             <>
-              <label className="auth-field">
-                <Send size={18} />
-                <input required value={signup.telegramChatId} onChange={setValue("telegramChatId")} placeholder="Telegram Chat ID" inputMode="numeric" maxLength={30} />
-              </label>
-              <p className="px-1 text-xs text-white/40">Start your Telegram OTP bot first, then enter the chat ID returned by @userinfobot or Telegram.</p>
+              {telegramConnected ? (
+                <div className="flex h-[52px] items-center gap-3 rounded-xl border border-emerald-300/20 bg-emerald-300/[0.08] px-4 text-sm font-bold text-emerald-200">
+                  <Check size={18} />
+                  Telegram connected for OTP delivery
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!telegramBinding?.botUrl}
+                  onClick={() => window.open(telegramBinding.botUrl, "_blank", "noopener,noreferrer")}
+                  className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl border border-[#2AABEE]/30 bg-[#2AABEE]/10 font-black text-[#79cbed] transition hover:bg-[#2AABEE]/15 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Send size={18} />
+                  Connect Telegram
+                </button>
+              )}
+              <p className="px-1 text-xs text-white/40">Verification codes will be delivered securely to your connected Telegram account.</p>
             </>
           ) : null}
 

@@ -3,6 +3,8 @@ const router = express.Router();
 
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const TelegramBinding = require("../models/TelegramBinding");
+const crypto = require("crypto");
 const { sendOtp, verifyOtp } = require("../services/phoneOtp");
 
 const JWT_SECRET = require("../config/jwt");
@@ -43,12 +45,55 @@ function generateReferralCode() {
   return `UB${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 }
 
+router.post("/telegram/binding", async (req, res) => {
+  try {
+    const token = crypto.randomBytes(24).toString("hex");
+    await TelegramBinding.create({
+      token,
+      chatId: "",
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+    });
+
+    const botUsername = String(process.env.TELEGRAM_BOT_USERNAME || "").trim().replace(/^@/, "");
+    return res.status(201).json({
+      success: true,
+      token,
+      botUrl: botUsername ? `https://t.me/${botUsername}?start=signup_${token}` : "",
+    });
+  } catch (error) {
+    console.error("TELEGRAM_BINDING_ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to prepare Telegram verification" });
+  }
+});
+
+router.get("/telegram/binding/:token", async (req, res) => {
+  try {
+    const binding = await TelegramBinding.findOne({
+      token: req.params.token,
+      expiresAt: { $gt: new Date() },
+    });
+    return res.status(200).json({
+      success: true,
+      connected: Boolean(binding?.chatId),
+    });
+  } catch (error) {
+    console.error("TELEGRAM_BINDING_STATUS_ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to check Telegram verification" });
+  }
+});
+
 router.post("/signup", async (req, res) => {
   try {
     const firstName = String(req.body.firstName || "").trim();
     const lastName = String(req.body.lastName || "").trim();
     const phone = normalizePhone(req.body.phone);
-    const telegramChatId = String(req.body.telegramChatId || "").trim();
+    const telegramBindingToken = String(req.body.telegramBindingToken || "").trim();
+    const binding = await TelegramBinding.findOne({
+      token: telegramBindingToken,
+      chatId: { $ne: "" },
+      expiresAt: { $gt: new Date() },
+    });
+    const telegramChatId = binding?.chatId || "";
     const password = String(req.body.password || "");
     const confirmPassword = String(req.body.confirmPassword || "");
     const referralCode = String(req.body.referralCode || "").trim().toUpperCase();
@@ -60,7 +105,7 @@ router.post("/signup", async (req, res) => {
       return res.status(400).json({ success: false, message: "Enter a valid phone number" });
     }
     if (!/^[-]?\d+$/.test(telegramChatId)) {
-      return res.status(400).json({ success: false, message: "Enter a valid Telegram chat ID" });
+      return res.status(400).json({ success: false, message: "Connect your Telegram account before creating an account" });
     }
     if (password.length < 6) {
       return res.status(400).json({ success: false, message: "Password must be at least 6 characters" });
