@@ -29,38 +29,70 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
   const [notice, setNotice] = useState("");
   const [telegramBinding, setTelegramBinding] = useState(null);
   const [telegramConnected, setTelegramConnected] = useState(false);
+  const [telegramOtpSent, setTelegramOtpSent] = useState(false);
+  const [telegramWaiting, setTelegramWaiting] = useState(false);
+  const [telegramError, setTelegramError] = useState("");
 
   useEffect(() => {
-    if (!isSignup) return;
+    if (screen !== "signupOtp" || !pendingSignup?.phone) return;
 
     let active = true;
     let intervalId;
 
-    apiRequest("/api/auth/telegram/binding", { method: "POST", body: "{}" })
+    setTelegramBinding(null);
+    setTelegramConnected(false);
+    setTelegramOtpSent(false);
+    setTelegramWaiting(false);
+    setTelegramError("");
+
+    apiRequest("/api/auth/telegram/binding", {
+      method: "POST",
+      body: JSON.stringify({ phone: pendingSignup.phone }),
+    })
       .then((binding) => {
         if (!active) return;
         setTelegramBinding(binding);
-        setTelegramConnected(false);
+        setTelegramConnected(Boolean(binding.connected));
+        if (binding.otpSent) {
+          setTelegramOtpSent(true);
+          setNotice(binding.message || "Your Telegram verification code was sent.");
+          return;
+        }
+        if (binding.message) setTelegramError(binding.message);
+
         intervalId = window.setInterval(async () => {
           try {
             const status = await apiRequest(`/api/auth/telegram/binding/${binding.token}`);
             if (!active) return;
-            if (status.connected) {
+            if (status.otpSent) {
+              setTelegramConnected(Boolean(status.connected));
+              setTelegramOtpSent(true);
+              setTelegramWaiting(false);
+              setTelegramError("");
+              setNotice("Your Telegram verification code was sent. Enter it below.");
+              window.clearInterval(intervalId);
+            } else if (status.connected) {
               setTelegramConnected(true);
+              setTelegramWaiting(false);
+              if (status.message) setTelegramError(status.message);
               window.clearInterval(intervalId);
             }
-          } catch {
-            // Keep polling while the connection is being established.
+          } catch (requestError) {
+            if (!active) return;
+            setTelegramError(requestError.message);
+            window.clearInterval(intervalId);
           }
         }, 2000);
       })
-      .catch((requestError) => setError(requestError.message));
+      .catch((requestError) => {
+        if (active) setTelegramError(requestError.message);
+      });
 
     return () => {
       active = false;
       if (intervalId) window.clearInterval(intervalId);
     };
-  }, [isSignup]);
+  }, [screen, pendingSignup?.phone]);
 
   const updateSignup = (field) => (event) => {
     setSignup((current) => ({ ...current, [field]: event.target.value }));
@@ -94,8 +126,8 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
     setError("");
 
     if (screen === "signupOtp") {
-      if (!pendingSignup.otpSent) {
-        setError(pendingSignup.otpMessage);
+      if (!telegramOtpSent) {
+        setError("Request your verification code through Telegram first.");
         return;
       }
       if (!/^\d{6}$/.test(otpCode)) {
@@ -197,10 +229,6 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
       setError("Enter a valid phone number");
       return;
     }
-    if (isSignup && !telegramConnected) {
-      setError("Tap “Connect Telegram once,” press Start in Telegram, then return here. Your OTP will be sent after you finish signup.");
-      return;
-    }
     if (values.password.length < 6) {
       setError("Password must be at least 6 characters");
       return;
@@ -215,10 +243,7 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
       const payload = isSignup
         ? await apiRequest("/api/auth/signup", {
             method: "POST",
-            body: JSON.stringify({
-              ...signup,
-              telegramBindingToken: telegramBinding?.token || "",
-            }),
+            body: JSON.stringify(signup),
           })
         : await apiRequest("/api/auth/player/login", {
             method: "POST",
@@ -336,12 +361,25 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
           otpSent: true,
           otpMessage: response.message,
         }));
+        setTelegramConnected(true);
+        setTelegramOtpSent(true);
         setNotice(response.message);
       } catch (requestError) {
         setError(requestError.message);
       } finally {
         setLoading(false);
       }
+    };
+
+    const requestTelegramOtp = () => {
+      if (!telegramBinding?.botUrl) {
+        setError(telegramError || "Telegram link is not ready yet. Please wait a moment.");
+        return;
+      }
+      window.open(telegramBinding.botUrl, "_blank", "noopener,noreferrer");
+      setTelegramWaiting(true);
+      setError("");
+      setNotice("Telegram opened. Press Start in the bot; this page will update when the code is sent.");
     };
 
     return (
@@ -353,22 +391,29 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
           <h1 className="mt-5 text-center text-2xl font-black">{isSignupOtp ? "Verify with Telegram" : "Reset your password"}</h1>
           <p className="mt-2 text-center text-sm leading-6 text-white/50">
             {isSignupOtp
-              ? pendingSignup.otpSent
+              ? telegramOtpSent
                 ? `We sent an OTP to your Telegram chat for ${pendingSignup.phone}. Enter it below to verify your account.`
-                : `Your verification step is ready for ${pendingSignup.phone}.`
+                : `Request a code for ${pendingSignup.phone}. Keep this page open while Telegram starts.`
               : `Enter the OTP sent to your Telegram chat, then choose a new password.`}
           </p>
-          {notice && (pendingSignup?.otpSent || !isSignupOtp) ? <p className="mt-4 rounded-xl border border-emerald-300/15 bg-emerald-300/[0.07] px-4 py-3 text-center text-sm text-emerald-200">{notice}</p> : null}
+          {notice ? <p className="mt-4 rounded-xl border border-emerald-300/15 bg-emerald-300/[0.07] px-4 py-3 text-center text-sm text-emerald-200">{notice}</p> : null}
           <form onSubmit={submit} className="mt-5 space-y-3">
+            {isSignupOtp && !telegramOtpSent ? (
+              <button
+                type="button"
+                disabled={!telegramBinding?.botUrl || telegramWaiting}
+                onClick={requestTelegramOtp}
+                className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl border border-[#2AABEE]/30 bg-[#2AABEE]/10 font-black text-[#79cbed] transition hover:bg-[#2AABEE]/15 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Send size={18} />
+                {telegramWaiting ? "Waiting for Telegram..." : telegramBinding ? "Get OTP via Telegram" : "Preparing Telegram..."}
+              </button>
+            ) : null}
             <label className="auth-field">
               <Phone size={18} />
               <input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpCode} onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6-digit OTP" />
             </label>
-            {isSignupOtp && !pendingSignup.otpSent ? (
-              <p className="rounded-xl border border-amber-300/20 bg-amber-300/[0.08] px-4 py-3 text-sm leading-5 text-amber-100">
-                {pendingSignup.otpMessage}
-              </p>
-            ) : null}
+            {telegramError && isSignupOtp ? <p role="alert" className="rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-200">{telegramError}</p> : null}
             {!isSignupOtp ? (
               <>
                 <label className="auth-field">
@@ -382,16 +427,18 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
               </>
             ) : null}
             {error ? <div className="rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-200">{error}</div> : null}
-            <button type="submit" disabled={loading} className="flex h-[52px] w-full items-center justify-center rounded-xl bg-[#f4bd38] font-black text-[#17191f] disabled:opacity-60">
-              {loading ? "Please wait..." : isSignupOtp ? "Verify and continue" : "Reset password"}
-            </button>
+            {(!isSignupOtp || telegramOtpSent) ? (
+              <button type="submit" disabled={loading} className="flex h-[52px] w-full items-center justify-center rounded-xl bg-[#f4bd38] font-black text-[#17191f] disabled:opacity-60">
+                {loading ? "Please wait..." : isSignupOtp ? "Verify and continue" : "Reset password"}
+              </button>
+            ) : null}
           </form>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
-            {isSignupOtp ? (
+            {isSignupOtp && telegramConnected ? (
               <button type="button" disabled={loading} onClick={resendSignupCode} className="font-bold text-[#f4bd38] disabled:opacity-50">Resend OTP</button>
-            ) : (
+            ) : !isSignupOtp ? (
               <button type="button" onClick={() => { setScreen("form"); setError(""); setNotice(""); }} className="font-bold text-[#f4bd38]">Back to login</button>
-            )}
+            ) : null}
           </div>
         </div>
       </div>
@@ -434,30 +481,6 @@ export default function Auth({ mode, onSuccess, onSwitch, onClose }) {
             <Phone size={18} />
             <input required value={values.phone} onChange={setValue("phone")} placeholder="Phone Number" inputMode="tel" autoComplete="tel" maxLength={20} />
           </label>
-
-          {isSignup ? (
-            <>
-              {telegramConnected ? (
-                <div className="flex h-[52px] items-center gap-3 rounded-xl border border-emerald-300/20 bg-emerald-300/[0.08] px-4 text-sm font-bold text-emerald-200">
-                  <Check size={18} />
-                  Telegram connected for OTP delivery
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  disabled={!telegramBinding?.botUrl}
-                  onClick={() => window.open(telegramBinding.botUrl, "_blank", "noopener,noreferrer")}
-                  className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl border border-[#2AABEE]/30 bg-[#2AABEE]/10 font-black text-[#79cbed] transition hover:bg-[#2AABEE]/15 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Send size={18} />
-                  Connect Telegram once
-                </button>
-              )}
-              <p className="px-1 text-xs text-white/40">
-                Open the bot and press Start once. Return here; when Telegram shows as connected, finish signup and your OTP will be sent in the bot.
-              </p>
-            </>
-          ) : null}
 
           {screen !== "forgot" ? (
             <label className="auth-field">

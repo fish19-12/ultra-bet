@@ -1,5 +1,7 @@
 const BOT_NAME = "One Ultra Bet";
 const TelegramBinding = require("../models/TelegramBinding");
+const User = require("../models/User");
+const { sendOtp } = require("./phoneOtp");
 
 function telegramApi(botToken, method) {
   return `https://api.telegram.org/bot${botToken}/${method}`;
@@ -115,11 +117,44 @@ async function handleUpdate(botToken, update) {
     const startPayload = text.startsWith("/start ") ? text.slice(7).trim() : "";
     if (startPayload.startsWith("signup_")) {
       const token = startPayload.slice("signup_".length);
-      await TelegramBinding.findOneAndUpdate(
+      const binding = await TelegramBinding.findOneAndUpdate(
         { token, expiresAt: { $gt: new Date() } },
         { $set: { chatId: String(chatId) } },
         { new: true },
       );
+      if (binding) {
+        const userUpdate = await User.updateOne(
+          { phone: binding.phone, role: "player", phoneVerified: false },
+          { $set: { telegramChatId: String(chatId) } },
+        );
+
+        try {
+          if (userUpdate.matchedCount !== 1) {
+            throw new Error("Signup request is no longer available. Please start signup again.");
+          }
+          await sendOtp(binding.phone, binding.purpose, String(chatId));
+          binding.otpSent = true;
+          binding.errorMessage = "";
+          await binding.save();
+          const websiteUrl = String(process.env.TELEGRAM_WEBSITE_URL || "").trim();
+          await callTelegram(botToken, "sendMessage", {
+            chat_id: chatId,
+            text: "Your One Ultra Bet verification code has been sent here. Return to the website and enter it to finish signup.",
+            reply_markup: websiteUrl
+              ? { inline_keyboard: [[{ text: "Return to One Ultra Bet", url: websiteUrl }]] }
+              : undefined,
+          });
+        } catch (error) {
+          binding.otpSent = false;
+          binding.errorMessage = "Unable to send the Telegram code. Please request it again from the website.";
+          await binding.save();
+          console.error("SIGNUP_TELEGRAM_ERROR:", error.message);
+          await callTelegram(botToken, "sendMessage", {
+            chat_id: chatId,
+            text: binding.errorMessage,
+          });
+        }
+      }
     }
     await sendMenu(botToken, chatId);
   } else if (text === "/help" || text.startsWith("/help ")) {
