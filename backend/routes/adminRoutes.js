@@ -136,12 +136,6 @@ router.delete("/users/:id", async (req, res) => {
         error.statusCode = 404;
         throw error;
       }
-      if (Number(user.balance || 0) !== 0 || Number(user.bonusBalance || 0) !== 0) {
-        const error = new Error("Players with a cash or bonus balance cannot be deleted. Ban the account instead.");
-        error.statusCode = 409;
-        throw error;
-      }
-
       const [pendingDeposits, pendingWithdrawals] = await Promise.all([
         Deposit.exists({ user: user._id, status: "pending" }).session(session),
         Withdrawal.exists({ user: user._id, status: "pending" }).session(session),
@@ -163,7 +157,10 @@ router.delete("/users/:id", async (req, res) => {
         error.statusCode = 404;
         throw error;
       }
-      response = { success: true, message: "Player account deleted. Completed transaction records are retained." };
+      response = {
+        success: true,
+        message: "Player account deleted. Transaction records are retained; account balances are removed.",
+      };
     });
 
     return res.status(200).json(response);

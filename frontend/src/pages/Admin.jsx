@@ -660,7 +660,7 @@ function AdminDashboard({ admin, token, onLogout }) {
             </h2>
             <p className="mt-2 text-sm leading-6 text-white/50">
               {playerActionTarget.action === "delete"
-                ? `Permanently delete ${[playerActionTarget.user.firstName, playerActionTarget.user.lastName].filter(Boolean).join(" ") || "this player"}? Accounts with a remaining cash/bonus balance or pending payments cannot be deleted. Completed transaction records will be retained.`
+                ? `Permanently delete ${[playerActionTarget.user.firstName, playerActionTarget.user.lastName].filter(Boolean).join(" ") || "this player"}? Their cash balance (${currency(playerActionTarget.user.balance)}) and bonus balance (${currency(playerActionTarget.user.bonusBalance)}) will be removed. Transaction history will be retained. Pending deposits or withdrawals must be resolved first.`
                 : playerActionTarget.action === "ban"
                   ? `Disable ${[playerActionTarget.user.firstName, playerActionTarget.user.lastName].filter(Boolean).join(" ") || "this player's"} account? They will be blocked from login and further authenticated requests.`
                   : `Restore access for ${[playerActionTarget.user.firstName, playerActionTarget.user.lastName].filter(Boolean).join(" ") || "this player"}?`}
